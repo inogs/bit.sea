@@ -64,7 +64,7 @@ for var in VARLIST[rank::nranks]:
 
     #if var=='pH': var='PH'
 
-    outfile = OUTPUTDIR + "ave." + req.string + "01-12:00:00." + var + ".nc"
+    outfile = OUTPUTDIR + "ave." + req.string + "01-00:00:00." + var + ".nc"
     print(outfile)
     filelist=[]
     for k in indexes:

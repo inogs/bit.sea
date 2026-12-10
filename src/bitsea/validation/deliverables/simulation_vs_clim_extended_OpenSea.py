@@ -32,6 +32,9 @@ def argument():
                                 type = str,
                                 required = True,
                                 help = 'start date in yyyymmdd format')
+    parser.add_argument(   '--autorange',
+                                action = 'store_true',
+                                help = 'use automatic x-axis limits for profiles')
     return parser.parse_args()
 
 args = argument()
@@ -140,12 +143,12 @@ for iSub, sub in enumerate(SUBLIST):
 
         label = 'none'
         color = '0.4'
-        fg2.profile_plotter(z,MEAN['P_l'],color, axes[0], None,   label)
-        fg2.profile_plotter(z,MEAN['N3n'],color, axes[1], axes[7],label)
-        fg2.profile_plotter(z,MEAN['N1p'],color, axes[2], axes[8],label)
-        fg2.profile_plotter(z,MEAN['O2o'],color, axes[3], axes[9],label)
-        fg2.profile_plotter(z,MEAN['N5s'],color, axes[4], axes[10],label)
-        fg2.profile_plotter(z,MEAN['N4n'],color, axes[5], axes[11],label)
+        fg2.profile_plotter(z,MEAN['P_l'],color, axes[0], None,   label, args.autorange)
+        fg2.profile_plotter(z,MEAN['N3n'],color, axes[1], axes[7],label, args.autorange)
+        fg2.profile_plotter(z,MEAN['N1p'],color, axes[2], axes[8],label, args.autorange)
+        fg2.profile_plotter(z,MEAN['O2o'],color, axes[3], axes[9],label, args.autorange)
+        fg2.profile_plotter(z,MEAN['N5s'],color, axes[4], axes[10],label, args.autorange)
+        fg2.profile_plotter(z,MEAN['N4n'],color, axes[5], axes[11],label, args.autorange)
         MEAN = np.zeros((jpk,), dtype=var_dype )
 
     for ivar, var in enumerate(VARLIST):
@@ -153,12 +156,12 @@ for iSub, sub in enumerate(SUBLIST):
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
         mean_profile[mean_profile==0]=np.nan
         MEAN[var] = mean_profile
-    fg2.profile_plotter(z,MEAN['P_l'],'k', axes[0], None,   label)
-    fg2.profile_plotter(z,MEAN['N3n'],'k', axes[1], axes[7],label)
-    fg2.profile_plotter(z,MEAN['N1p'],'k', axes[2], axes[8],label)
-    fg2.profile_plotter(z,MEAN['O2o'],'k', axes[3], axes[9],label)
-    fg2.profile_plotter(z,MEAN['N5s'],'k', axes[4], axes[10],label)
-    fg2.profile_plotter(z,MEAN['N4n'],'k', axes[5], axes[11],label)
+    fg2.profile_plotter(z,MEAN['P_l'],'k', axes[0], None,   label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N3n'],'k', axes[1], axes[7],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N1p'],'k', axes[2], axes[8],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['O2o'],'k', axes[3], axes[9],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N5s'],'k', axes[4], axes[10],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N4n'],'k', axes[5], axes[11],label, args.autorange)
 
     for i, var in enumerate(var_ordered_nut_clim, start=1):#index = 0 is P_l, not plotted as clim
         fg2.clim_profile_plotter(z_clim,ds_clim[f"{var}_clim_mean"][iSub,:],ds_clim[f"{var}_clim_std"][iSub,:],axes[i],axes[i + 6])
@@ -198,10 +201,10 @@ for iSub, sub in enumerate(SUBLIST):
 
         label = 'none'
         color = '0.4'
-        figure_generator.profile_plotter(z,MEAN['pCO2'],color, axes[0], None,   label)
-        figure_generator.profile_plotter(z,MEAN['DIC' ],color, axes[1], axes[5],label)
-        figure_generator.profile_plotter(z,MEAN['ALK' ],color, axes[2], axes[6],label)
-        figure_generator.profile_plotter(z,MEAN['pH'  ],color, axes[3], axes[7],label)
+        figure_generator.profile_plotter(z,MEAN['pCO2'],color, axes[0], None,   label, args.autorange)
+        figure_generator.profile_plotter(z,MEAN['DIC' ],color, axes[1], axes[5],label, args.autorange)
+        figure_generator.profile_plotter(z,MEAN['ALK' ],color, axes[2], axes[6],label, args.autorange)
+        figure_generator.profile_plotter(z,MEAN['pH'  ],color, axes[3], axes[7],label, args.autorange)
         MEAN = np.zeros((jpk,), dtype=var_dype )
 
     for ivar, var in enumerate(VARLIST):
@@ -209,10 +212,10 @@ for iSub, sub in enumerate(SUBLIST):
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
         mean_profile[mean_profile==0]=np.nan
         MEAN[var] = mean_profile
-    figure_generator.profile_plotter(z,MEAN['pCO2'],'k', axes[0], None,   label)
-    figure_generator.profile_plotter(z,MEAN['DIC' ],'k', axes[1], axes[5],label)
-    figure_generator.profile_plotter(z,MEAN['ALK'  ],'k', axes[2], axes[6],label)
-    figure_generator.profile_plotter(z,MEAN['pH'  ],'k', axes[3], axes[7],label)
+    figure_generator.profile_plotter(z,MEAN['pCO2'],'k', axes[0], None,   label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['DIC' ],'k', axes[1], axes[5],label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['ALK'  ],'k', axes[2], axes[6],label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['pH'  ],'k', axes[3], axes[7],label, args.autorange)
     for i, var in enumerate(VARLIST):
         axis_main = axes[i]
         if i == 0:  # pCO2

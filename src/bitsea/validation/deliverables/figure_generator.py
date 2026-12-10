@@ -1,4 +1,5 @@
 import matplotlib.pyplot as pl
+from matplotlib.ticker import AutoLocator
 import numpy as np
 from bitsea.layer_integral import coastline
 
@@ -125,7 +126,7 @@ def add_legend(ax):
         pl.setp(ltext,fontsize=8)
 
 
-def profile_plotter(depth,values,color,ax_top,ax_bottom,label):
+def profile_plotter(depth,values,color,ax_top,ax_bottom,label,autorange=False):
     '''
     Plots a model profile over two axis objects.
 
@@ -136,7 +137,14 @@ def profile_plotter(depth,values,color,ax_top,ax_bottom,label):
     * ax_top    * axis object
     * ax_bottom * axis object
     * label     * string
+    * autorange * use automatic x-axis limits
     '''
+
+    if autorange:
+        for ax in (ax_top, ax_bottom):
+            if ax is not None:
+                ax.set_autoscalex_on(True)
+                ax.xaxis.set_major_locator(AutoLocator())
 
     ax_top.plot(values,depth,color=color,label=label)
     if ax_bottom is not None:

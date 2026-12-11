@@ -136,7 +136,12 @@ for iSub, sub in enumerate(SUBLIST):
             profile_t[var] = mean_profile
 
         label = 'none'
-        color = '0.4'
+        if iTime == 0:
+            color = 'magenta'
+        elif iTime == len(TL.Timelist) - 1:
+            color = 'cyan'
+        else:
+            color = str(0.2 + 0.4 * iTime / max(1, len(TL.Timelist) - 1))
         fg2.profile_plotter(z,profile_t['P_l'],color, axes[0], None,   label, args.autorange)
         fg2.profile_plotter(z,profile_t['N3n'],color, axes[1], axes[7],label, args.autorange)
         fg2.profile_plotter(z,profile_t['N1p'],color, axes[2], axes[8],label, args.autorange)
@@ -198,7 +203,12 @@ for iSub, sub in enumerate(SUBLIST):
             profile_t[var] = mean_profile
 
         label = 'none'
-        color = '0.4'
+        if iTime == 0:
+            color = 'magenta'
+        elif iTime == len(TL.Timelist) - 1:
+            color = 'cyan'
+        else:
+            color = str(0.2 + 0.4 * iTime / max(1, len(TL.Timelist) - 1))
         figure_generator.profile_plotter(z,profile_t['pCO2'],color, axes[0], None,   label, args.autorange)
         figure_generator.profile_plotter(z,profile_t['DIC' ],color, axes[1], axes[5],label, args.autorange)
         figure_generator.profile_plotter(z,profile_t['ALK' ],color, axes[2], axes[6],label, args.autorange)

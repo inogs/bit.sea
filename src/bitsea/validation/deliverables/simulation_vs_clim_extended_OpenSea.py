@@ -128,23 +128,23 @@ for iSub, sub in enumerate(SUBLIST):
 
     for iTime , tTime in enumerate(TL.Timelist):
         datetimelist= [TL.Timelist[iTime] ]
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        profile_t = np.zeros((jpk,), dtype=var_dype )
         for ivar, var in enumerate(VARLIST):
             TIMESERIESvar=timeseries_DICT[var]
             mean_profile = TIMESERIESvar[iTime,iSub,icoast,:,istat]
             mean_profile[mean_profile==0]=np.nan
-            MEAN[var] = mean_profile
+            profile_t[var] = mean_profile
 
         label = 'none'
         color = '0.4'
-        fg2.profile_plotter(z,MEAN['P_l'],color, axes[0], None,   label, args.autorange)
-        fg2.profile_plotter(z,MEAN['N3n'],color, axes[1], axes[7],label, args.autorange)
-        fg2.profile_plotter(z,MEAN['N1p'],color, axes[2], axes[8],label, args.autorange)
-        fg2.profile_plotter(z,MEAN['O2o'],color, axes[3], axes[9],label, args.autorange)
-        fg2.profile_plotter(z,MEAN['N5s'],color, axes[4], axes[10],label, args.autorange)
-        fg2.profile_plotter(z,MEAN['N4n'],color, axes[5], axes[11],label, args.autorange)
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        fg2.profile_plotter(z,profile_t['P_l'],color, axes[0], None,   label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N3n'],color, axes[1], axes[7],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N1p'],color, axes[2], axes[8],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['O2o'],color, axes[3], axes[9],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N5s'],color, axes[4], axes[10],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N4n'],color, axes[5], axes[11],label, args.autorange)
 
+    MEAN = np.zeros((jpk,), dtype=var_dype )
     for ivar, var in enumerate(VARLIST):
         TIMESERIESvar=timeseries_DICT[var]
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
@@ -158,7 +158,11 @@ for iSub, sub in enumerate(SUBLIST):
     fg2.profile_plotter(z,MEAN['N4n'],'k', axes[5], axes[11],label, args.autorange)
 
     for i, var in enumerate(var_ordered_nut_clim, start=1):#index = 0 is P_l, not plotted as clim
-        fg2.clim_profile_plotter(z_clim,ds_clim[f"{var}_clim_mean"][iSub,:],ds_clim[f"{var}_clim_std"][iSub,:],axes[i],axes[i + 6])
+        fg2.clim_profile_plotter(depth=z_clim,
+                                 mean=ds_clim[f"{var}_clim_mean"][iSub,:],
+                                 std=ds_clim[f"{var}_clim_std"][iSub,:],
+                                 ax_top=axes[i],
+                                 ax_bottom=axes[i + 6])
 
     fig.savefig(outfile)
     print (outfile,flush=True)
@@ -186,21 +190,21 @@ for iSub, sub in enumerate(SUBLIST):
 
     for iTime , tTime in enumerate(TL.Timelist):
         datetimelist= [TL.Timelist[iTime] ]
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        profile_t = np.zeros((jpk,), dtype=var_dype )
         for ivar, var in enumerate(VARLIST):
             TIMESERIESvar=timeseries_DICT[var]
             mean_profile = TIMESERIESvar[iTime,iSub,icoast,:,istat]
             mean_profile[mean_profile==0]=np.nan
-            MEAN[var] = mean_profile
+            profile_t[var] = mean_profile
 
         label = 'none'
         color = '0.4'
-        figure_generator.profile_plotter(z,MEAN['pCO2'],color, axes[0], None,   label, args.autorange)
-        figure_generator.profile_plotter(z,MEAN['DIC' ],color, axes[1], axes[5],label, args.autorange)
-        figure_generator.profile_plotter(z,MEAN['ALK' ],color, axes[2], axes[6],label, args.autorange)
-        figure_generator.profile_plotter(z,MEAN['pH'  ],color, axes[3], axes[7],label, args.autorange)
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        figure_generator.profile_plotter(z,profile_t['pCO2'],color, axes[0], None,   label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['DIC' ],color, axes[1], axes[5],label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['ALK' ],color, axes[2], axes[6],label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['pH'  ],color, axes[3], axes[7],label, args.autorange)
 
+    MEAN = np.zeros((jpk,), dtype=var_dype )
     for ivar, var in enumerate(VARLIST):
         TIMESERIESvar=timeseries_DICT[var]
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
@@ -216,7 +220,11 @@ for iSub, sub in enumerate(SUBLIST):
             axis_secondary = None
         else:
             axis_secondary = axes[i + 4]
-        figure_generator.clim_profile_plotter(z_clim,ds_clim[f"{var}_clim_mean"][iSub,:],ds_clim[f"{var}_clim_std"][iSub,:], axis_main, axis_secondary)
+        figure_generator.clim_profile_plotter(clim=z_clim,
+                                              mean=ds_clim[f"{var}_clim_mean"][iSub,:],
+                                              std=ds_clim[f"{var}_clim_std"][iSub,:],
+                                              ax_top=axis_main,
+                                              ax_bottom=axis_secondary)
 
 
 

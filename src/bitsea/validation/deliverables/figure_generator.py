@@ -1,4 +1,5 @@
 import matplotlib.pyplot as pl
+from matplotlib.ticker import AutoLocator
 import numpy as np
 from bitsea.layer_integral import coastline
 
@@ -125,7 +126,7 @@ def add_legend(ax):
         pl.setp(ltext,fontsize=8)
 
 
-def profile_plotter(depth,values,color,ax_top,ax_bottom,label):
+def profile_plotter(depth,values,color,ax_top,ax_bottom,label,autorange=False):
     '''
     Plots a model profile over two axis objects.
 
@@ -136,14 +137,22 @@ def profile_plotter(depth,values,color,ax_top,ax_bottom,label):
     * ax_top    * axis object
     * ax_bottom * axis object
     * label     * string
+    * autorange * use automatic x-axis limits
     '''
+
+    if autorange:
+        for ax in (ax_top, ax_bottom):
+            if ax is not None:
+                ax.set_autoscalex_on(True)
+                ax.xaxis.set_major_locator(AutoLocator())
 
     ax_top.plot(values,depth,color=color,label=label)
     if ax_bottom is not None:
         ax_bottom.plot(values,depth,color=color)
 
 
-def clim_profile_plotter(depth,mean,std,ax_top,ax_bottom):
+
+def clim_profile_plotter(*,depth=None,mean=None,std=None,ax_top=None,ax_bottom=None,color='r'):
     '''
     Plots a model profile over two axis objects.
 
@@ -153,37 +162,17 @@ def clim_profile_plotter(depth,mean,std,ax_top,ax_bottom):
     * std     * numpy array
     * ax_top    * axis object
     * ax_bottom * axis object
+    * color   * matplotlib color
     '''
     bool_top = depth>= -200
     bool_bot = ~bool_top
-    ax_top.plot(mean,depth,'ro')
-    ax_top.plot(mean+std,depth,'r-.')
-    ax_top.plot(mean-std,depth,'r-.')
+    ax_top.plot(mean,depth, color=color, marker='o', linestyle='none',markersize=3)
+    ax_top.plot(mean+std,depth,color=color,linestyle='-.')
+    ax_top.plot(mean-std,depth,color=color,linestyle='-.')
     if ax_bottom is not None:
-        ax_bottom.plot(mean[bool_bot],depth[bool_bot],'ro')
-        ax_bottom.plot(mean[bool_bot]+std[bool_bot],depth[bool_bot],'r-.')
-        ax_bottom.plot(mean[bool_bot]-std[bool_bot],depth[bool_bot],'r-.')
-
-def clim_profile_plotter_other(depth,mean,std,ax_top,ax_bottom):
-    '''
-    Plots a model profile over two axis objects.
-
-    Arguments :
-    * depth   * numpy array of depths
-    * mean    * numpy array
-    * std     * numpy array
-    * ax_top    * axis object
-    * ax_bottom * axis object
-    '''
-    bool_top = depth>= -200
-    bool_bot = ~bool_top
-    ax_top.plot(mean,depth,'bo')
-    ax_top.plot(mean+std,depth,'b-.')
-    ax_top.plot(mean-std,depth,'b-.')
-    if ax_bottom is not None:
-        ax_bottom.plot(mean[bool_bot],depth[bool_bot],'bo')
-        ax_bottom.plot(mean[bool_bot]+std[bool_bot],depth[bool_bot],'b-.')
-        ax_bottom.plot(mean[bool_bot]-std[bool_bot],depth[bool_bot],'b-.')
+        ax_bottom.plot(mean[bool_bot],depth[bool_bot],color=color,marker='o',linestyle='none')
+        ax_bottom.plot(mean[bool_bot]+std[bool_bot],depth[bool_bot],color=color,linestyle='-.')
+        ax_bottom.plot(mean[bool_bot]-std[bool_bot],depth[bool_bot],color=color,linestyle='-.')
 
 
 

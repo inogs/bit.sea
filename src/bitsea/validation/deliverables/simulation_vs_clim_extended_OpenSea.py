@@ -1,4 +1,5 @@
 import argparse
+from bitsea.utilities.argparse_types import existing_dir_path, existing_file_path
 def argument():
     parser = argparse.ArgumentParser(description = '''
     Generates png files of comparison between model and climatology
@@ -6,21 +7,21 @@ def argument():
     ''', formatter_class=argparse.RawTextHelpFormatter)
 
     parser.add_argument(   '--inputdir','-i',
-                                type = str,
+                                type = existing_dir_path,
                                 required = True,
                                 help = '')
     parser.add_argument(   '--outdir', '-o',
-                                type = str,
+                                type = existing_dir_path,
                                 default = None,
                                 required = True,
                                 help = "")
     parser.add_argument(   '--climdir', '-c',
-                                type = str,
+                                type = existing_dir_path,
                                 default = "/g100_work/OGS_test2528/Observations/TIME_RAW_DATA/STATIC/MedBGCins",
                                 required = True,
                                 help = "Directory with Clim_Annual_Ref inside containing NetCDF files")
     parser.add_argument(   '--maskfile', '-m',
-                                type = str,
+                                type = existing_file_path,
                                 default = None,
                                 required = True,
                                 help = "")
@@ -32,6 +33,9 @@ def argument():
                                 type = str,
                                 required = True,
                                 help = 'start date in yyyymmdd format')
+    parser.add_argument(   '--autorange',
+                                action = 'store_true',
+                                help = 'use automatic x-axis limits for profiles')
     return parser.parse_args()
 
 args = argument()
@@ -45,22 +49,19 @@ import figure_generator
 import figure_generator_extended as fg2
 from bitsea.commons.time_interval import TimeInterval
 from bitsea.commons.Timelist import TimeList
-from bitsea.timeseries.plot import Hovmoeller_matrix
 from bitsea.timeseries.plot import read_pickle_file, read_basic_info
 from bitsea.commons import timerequestors
 import numpy as np
 from bitsea.commons.mask import Mask
 from bitsea.commons.submask import SubMask
 import matplotlib.pyplot as pl
-from bitsea.commons.utils import addsep
-from bitsea.commons import genUserDateList as DL
 import xarray as xr
-import os
+
 
 IDrun='MedBGCins'
-OUTDIR=addsep(args.outdir)
-MODDIR=addsep(args.inputdir)
-CLIMDIR = addsep(args.climdir) + "Clim_Annual_Ref/"
+OUTDIR = args.outdir
+MODDIR = args.inputdir
+CLIMDIR = args.climdir / "Clim_Annual_Ref/"
 
 TI = TimeInterval(args.starttime,args.endtime,"%Y%m%d")
 Req=timerequestors.Generic_req(TI)
@@ -75,8 +76,6 @@ LayerList=[ Layer(PresDOWN[k], PresDOWN[k+1])  for k in range(len(PresDOWN)-1)]
 z_clim = np.array([-(l.bottom+l.top)/2  for l in LayerList])
 
 TL = TimeList.fromfilenames(TI, MODDIR, "ave*nc")
-#weekly=DL.getTimeList(TI.start_time, TI.end_time, days=7)
-#TL=TimeList(weekly)
 
 SUBLIST = basV2.Pred.basin_list[:]
 SUBLIST.remove(SUBLIST[-1])
@@ -86,7 +85,7 @@ VARLIST_all=['N1p','N3n','O2o','N4n','N5s','pCO2','DIC','ALK','pH']
 mean_clim_dict = {}
 std_clim_dict = {}
 for var in VARLIST_all:
-    filename = os.path.join(CLIMDIR, f"{var}_clim_plot.nc")
+    filename = CLIMDIR / f"{var}_clim_plot.nc"
     with xr.open_dataset(filename) as ds:
         mean_clim_dict[var] = (ds['mean'].dims, ds['mean'].values)
         std_clim_dict[var] = (ds['std'].dims, ds['std'].values)
@@ -107,16 +106,16 @@ var_dype = [(var,np.float32) for var in VARLIST]
 nVar = len(VARLIST)
 
 # reading of input files is limited here ----------
-#_, COASTLIST, STAT_LIST = read_basic_info('/g100_scratch/userexternal/vdibiagi/EMODnet_2022/forValidation/ave.20190110-12:00:00.stat_profiles.nc')
+
 _, COASTLIST, STAT_LIST = read_basic_info(TL.filelist[0])
 icoast = COASTLIST.index('open_sea')
 istat =  STAT_LIST.index('Mean')
 
 timeseries_DICT={}
 for var in VARLIST:
-    filename=MODDIR + var + ".pkl"
+    filename=MODDIR / f"{var}.pkl"
     TIMESERIES_complete,TL_complete=read_pickle_file(filename)
-    ind,ww=TL_complete.select(Req)
+    ind,_=TL_complete.select(Req)
     TIMESERIES=TIMESERIES_complete[ind,:]
     timeseries_DICT[var]=TIMESERIES
 #-------------------------------------------------
@@ -125,43 +124,50 @@ for iSub, sub in enumerate(SUBLIST):
     submask = SubMask(sub, TheMask)
     F = fg2.figure_generator(submask)
     fig, axes = F.gen_structure_1(IDrun,'annual',sub.name)
-    outfile = OUTDIR + "Fig_Appendix_nut_open_annual." + sub.name + ".png"
+    outfile = OUTDIR / f"Fig_Appendix_nut_open_annual.{sub.name}.png"
 
     for iTime , tTime in enumerate(TL.Timelist):
         datetimelist= [TL.Timelist[iTime] ]
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        profile_t = np.zeros((jpk,), dtype=var_dype )
         for ivar, var in enumerate(VARLIST):
             TIMESERIESvar=timeseries_DICT[var]
             mean_profile = TIMESERIESvar[iTime,iSub,icoast,:,istat]
-            #Mean_profiles,_,_ = Hovmoeller_matrix(datetimelist,[filename], var, iSub, coast=1, stat=0, depths=np.arange(jpk)) #72 nFiles
-            #mean_profile = Mean_profiles[:,0]#.mean(axis=1)
             mean_profile[mean_profile==0]=np.nan
-            MEAN[var] = mean_profile
+            profile_t[var] = mean_profile
 
         label = 'none'
-        color = '0.4'
-        fg2.profile_plotter(z,MEAN['P_l'],color, axes[0], None,   label)
-        fg2.profile_plotter(z,MEAN['N3n'],color, axes[1], axes[7],label)
-        fg2.profile_plotter(z,MEAN['N1p'],color, axes[2], axes[8],label)
-        fg2.profile_plotter(z,MEAN['O2o'],color, axes[3], axes[9],label)
-        fg2.profile_plotter(z,MEAN['N5s'],color, axes[4], axes[10],label)
-        fg2.profile_plotter(z,MEAN['N4n'],color, axes[5], axes[11],label)
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        if iTime == 0:
+            color = 'magenta'
+        elif iTime == len(TL.Timelist) - 1:
+            color = 'cyan'
+        else:
+            color = str(0.2 + 0.4 * iTime / max(1, len(TL.Timelist) - 1))
+        fg2.profile_plotter(z,profile_t['P_l'],color, axes[0], None,   label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N3n'],color, axes[1], axes[7],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N1p'],color, axes[2], axes[8],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['O2o'],color, axes[3], axes[9],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N5s'],color, axes[4], axes[10],label, args.autorange)
+        fg2.profile_plotter(z,profile_t['N4n'],color, axes[5], axes[11],label, args.autorange)
 
+    MEAN = np.zeros((jpk,), dtype=var_dype )
     for ivar, var in enumerate(VARLIST):
         TIMESERIESvar=timeseries_DICT[var]
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
         mean_profile[mean_profile==0]=np.nan
         MEAN[var] = mean_profile
-    fg2.profile_plotter(z,MEAN['P_l'],'k', axes[0], None,   label)
-    fg2.profile_plotter(z,MEAN['N3n'],'k', axes[1], axes[7],label)
-    fg2.profile_plotter(z,MEAN['N1p'],'k', axes[2], axes[8],label)
-    fg2.profile_plotter(z,MEAN['O2o'],'k', axes[3], axes[9],label)
-    fg2.profile_plotter(z,MEAN['N5s'],'k', axes[4], axes[10],label)
-    fg2.profile_plotter(z,MEAN['N4n'],'k', axes[5], axes[11],label)
+    fg2.profile_plotter(z,MEAN['P_l'],'k', axes[0], None,   label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N3n'],'k', axes[1], axes[7],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N1p'],'k', axes[2], axes[8],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['O2o'],'k', axes[3], axes[9],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N5s'],'k', axes[4], axes[10],label, args.autorange)
+    fg2.profile_plotter(z,MEAN['N4n'],'k', axes[5], axes[11],label, args.autorange)
 
     for i, var in enumerate(var_ordered_nut_clim, start=1):#index = 0 is P_l, not plotted as clim
-        fg2.clim_profile_plotter(z_clim,ds_clim[f"{var}_clim_mean"][iSub,:],ds_clim[f"{var}_clim_std"][iSub,:],axes[i],axes[i + 6])
+        fg2.clim_profile_plotter(depth=z_clim,
+                                 mean=ds_clim[f"{var}_clim_mean"][iSub,:],
+                                 std=ds_clim[f"{var}_clim_std"][iSub,:],
+                                 ax_top=axes[i],
+                                 ax_bottom=axes[i + 6])
 
     fig.savefig(outfile)
     print (outfile,flush=True)
@@ -175,9 +181,9 @@ VARLIST=['pCO2','DIC','ALK','pH']
 var_dype = [(var,np.float32) for var in VARLIST]
 timeseries_DICT={}
 for var in VARLIST:
-    filename=MODDIR + var + ".pkl"
+    filename=MODDIR / f"{var}.pkl"
     TIMESERIES_complete,TL_complete=read_pickle_file(filename)
-    ind,ww=TL_complete.select(Req)
+    ind,_=TL_complete.select(Req)
     TIMESERIES=TIMESERIES_complete[ind,:]
     timeseries_DICT[var]=TIMESERIES
 
@@ -185,45 +191,54 @@ for iSub, sub in enumerate(SUBLIST):
     submask = SubMask(sub, TheMask)
     F = figure_generator.figure_generator(submask)
     fig, axes = F.gen_structure_3(IDrun,'annual',sub.name)
-    outfile = OUTDIR + "Fig_Appendix_carb_open_annual." + sub.name + ".png"
+    outfile = OUTDIR / f"Fig_Appendix_carb_open_annual.{sub.name}.png"
 
     for iTime , tTime in enumerate(TL.Timelist):
         datetimelist= [TL.Timelist[iTime] ]
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        profile_t = np.zeros((jpk,), dtype=var_dype )
         for ivar, var in enumerate(VARLIST):
             TIMESERIESvar=timeseries_DICT[var]
             mean_profile = TIMESERIESvar[iTime,iSub,icoast,:,istat]
             mean_profile[mean_profile==0]=np.nan
-            MEAN[var] = mean_profile
+            profile_t[var] = mean_profile
 
         label = 'none'
-        color = '0.4'
-        figure_generator.profile_plotter(z,MEAN['pCO2'],color, axes[0], None,   label)
-        figure_generator.profile_plotter(z,MEAN['DIC' ],color, axes[1], axes[5],label)
-        figure_generator.profile_plotter(z,MEAN['ALK' ],color, axes[2], axes[6],label)
-        figure_generator.profile_plotter(z,MEAN['pH'  ],color, axes[3], axes[7],label)
-        MEAN = np.zeros((jpk,), dtype=var_dype )
+        if iTime == 0:
+            color = 'magenta'
+        elif iTime == len(TL.Timelist) - 1:
+            color = 'cyan'
+        else:
+            color = str(0.2 + 0.4 * iTime / max(1, len(TL.Timelist) - 1))
+        figure_generator.profile_plotter(z,profile_t['pCO2'],color, axes[0], None,   label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['DIC' ],color, axes[1], axes[5],label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['ALK' ],color, axes[2], axes[6],label, args.autorange)
+        figure_generator.profile_plotter(z,profile_t['pH'  ],color, axes[3], axes[7],label, args.autorange)
 
+    MEAN = np.zeros((jpk,), dtype=var_dype )
     for ivar, var in enumerate(VARLIST):
         TIMESERIESvar=timeseries_DICT[var]
         mean_profile = TIMESERIESvar[:,iSub,icoast,:,istat].mean(axis=0)
         mean_profile[mean_profile==0]=np.nan
         MEAN[var] = mean_profile
-    figure_generator.profile_plotter(z,MEAN['pCO2'],'k', axes[0], None,   label)
-    figure_generator.profile_plotter(z,MEAN['DIC' ],'k', axes[1], axes[5],label)
-    figure_generator.profile_plotter(z,MEAN['ALK'  ],'k', axes[2], axes[6],label)
-    figure_generator.profile_plotter(z,MEAN['pH'  ],'k', axes[3], axes[7],label)
+    figure_generator.profile_plotter(z,MEAN['pCO2'],'k', axes[0], None,   label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['DIC' ],'k', axes[1], axes[5],label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['ALK' ],'k', axes[2], axes[6],label, args.autorange)
+    figure_generator.profile_plotter(z,MEAN['pH'  ],'k', axes[3], axes[7],label, args.autorange)
     for i, var in enumerate(VARLIST):
         axis_main = axes[i]
         if i == 0:  # pCO2
             axis_secondary = None
         else:
             axis_secondary = axes[i + 4]
-        figure_generator.clim_profile_plotter(z_clim,ds_clim[f"{var}_clim_mean"][iSub,:],ds_clim[f"{var}_clim_std"][iSub,:], axis_main, axis_secondary)
+        figure_generator.clim_profile_plotter(clim=z_clim,
+                                              mean=ds_clim[f"{var}_clim_mean"][iSub,:],
+                                              std=ds_clim[f"{var}_clim_std"][iSub,:],
+                                              ax_top=axis_main,
+                                              ax_bottom=axis_secondary)
 
 
 
     fig.savefig(outfile)
-    print (outfile)
+    print (outfile,flush=True)
     pl.close(fig)
 
